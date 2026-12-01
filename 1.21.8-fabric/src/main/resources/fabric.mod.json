@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "deathchest",
+  "version": "${version}",
+  "name": "Death Chest",
+  "description": "On death, all of the player's items are placed into a double chest at the death location. Free to take. Server-friendly.",
+  "authors": [
+    "Itamio"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "itamio.deathchest.DeathChestMod"
+    ]
+  },
+  "mixins": [
+    "deathchest.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.8",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
