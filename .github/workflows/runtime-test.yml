@@ -34,6 +34,7 @@ jobs:
           modloader: 'fabric'
           java: '25'
           fabric-api: '0.165.0+26.3'
+          mc-runtime-test: 'latest'
           xvfb: 'true'
           cache-mc: 'false'
           headlessmc-command: '--jvm "-DMcRuntimeGameTest=false -Djava.awt.headless=true"'
