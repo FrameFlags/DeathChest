@@ -10,6 +10,13 @@ dependencies {
  modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
  modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
-processResources { inputs.property "version", version; filesMatching("fabric.mod.json") { expand "version": version } }
+def modVersion = project.mod_version.toString()
+
+processResources {
+    inputs.property("version", modVersion)
+    filesMatching("fabric.mod.json") {
+        expand(version: modVersion)
+    }
+}
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
 java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }

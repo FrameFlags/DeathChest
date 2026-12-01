@@ -17,11 +17,12 @@ dependencies {
 
 base { archivesName = "deathchest-26.3-fabric" }
 
+def modVersion = project.mod_version.toString()
+
 processResources {
-    def version = project.mod_version
-    inputs.property "version", version
+    inputs.property("version", modVersion)
     filesMatching("fabric.mod.json") {
-        expand "version": version
+        expand(version: modVersion)
     }
 }
 
