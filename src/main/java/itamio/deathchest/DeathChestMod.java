@@ -1,10 +1,14 @@
 package itamio.deathchest;
 
 import net.fabricmc.api.ModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class DeathChestMod implements ModInitializer {
+    public static final Logger LOGGER = LoggerFactory.getLogger("deathchest");
+
     @Override
     public void onInitialize() {
-        // Server-side only; no client registration needed.
+        LOGGER.info("Death Chest initialized");
     }
 }
