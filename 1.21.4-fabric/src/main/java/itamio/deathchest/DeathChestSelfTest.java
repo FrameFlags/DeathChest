@@ -19,12 +19,15 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.GameMode;
 
+import itamio.deathchest.mixin.ServerPlayerDeathMixin;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class DeathChestSelfTest {
@@ -118,7 +121,7 @@ public final class DeathChestSelfTest {
             doubleChest = true;
         }
         chestPos = p1.toImmutable();
-        player.teleport(world, p1.getX() + 0.5, p1.getY(), p1.getZ() + 0.5, player.getYaw(), player.getPitch());
+        player.teleport(world, p1.getX() + 0.5, p1.getY(), p1.getZ() + 0.5, java.util.Set.of(), player.getYaw(), player.getPitch(), false);
         dieCallsBefore = ServerPlayerDeathMixin.getDeathChestDieCalls();
         DeathChestMod.LOGGER.info("[DeathChestSelfTest] triggering death at {} case={} inv={}", p1, caseName, countInventory(player));
 

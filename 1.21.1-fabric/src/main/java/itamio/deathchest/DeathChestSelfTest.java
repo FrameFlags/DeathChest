@@ -19,6 +19,8 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.GameMode;
 
+import itamio.deathchest.mixin.ServerPlayerDeathMixin;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

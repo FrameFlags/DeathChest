@@ -36,7 +36,7 @@ public class ServerPlayerDeathMixin {
     private void deathchest$onDie(DamageSource damageSource, CallbackInfo ci) {
         deathchest$dieCalls++;
         ServerPlayerEntity self = (ServerPlayerEntity) (Object) this;
-        ServerWorld world = (ServerWorld) self.getWorld();
+        ServerWorld world = (ServerWorld) self.getEntityWorld();
 
         PlayerInventory inv = self.getInventory();
         List<ItemStack> items = new ArrayList<>();

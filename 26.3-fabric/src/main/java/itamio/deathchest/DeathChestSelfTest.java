@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.Container;
 
+import itamio.deathchest.mixin.ServerPlayerDeathMixin;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -95,7 +97,7 @@ public final class DeathChestSelfTest {
         player.removeAllEffects();
         // Ensure clean area near player, but in loaded chunks.
         BlockPos base = player.blockPosition();
-        if (base.getY() < level.getMinBuildHeight() + 5) base = new BlockPos(base.getX(), level.getMinBuildHeight() + 5, base.getZ());
+        if (base.getY() < level.getMinY() + 5) base = new BlockPos(base.getX(), level.getMinY() + 5, base.getZ());
         BlockPos p1 = base;
         BlockPos p2 = p1.relative(Direction.EAST);
         clearArea(level, p1, 3);
@@ -125,9 +127,9 @@ public final class DeathChestSelfTest {
         dieCallsBefore = ServerPlayerDeathMixin.getDeathChestDieCalls();
         DeathChestMod.LOGGER.info("[DeathChestSelfTest] triggering death at {} case={} inv={}", p1, caseName, countInventory(player));
 
-        boolean damaged = player.hurt(level.damageSources().generic(), 1000.0F);
-        if (!damaged && player.isAlive()) {
-            DeathChestMod.LOGGER.warn("[DeathChestSelfTest] hurt() returned false; player still alive");
+        player.hurt(level.damageSources().generic(), 1000.0F);
+        if (player.isAlive()) {
+            DeathChestMod.LOGGER.warn("[DeathChestSelfTest] hurt() called; player still alive");
         }
     }
 
