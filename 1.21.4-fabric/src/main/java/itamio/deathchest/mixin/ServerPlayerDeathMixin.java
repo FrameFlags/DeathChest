@@ -10,12 +10,11 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
 import net.minecraft.inventory.Inventory;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -25,10 +24,19 @@ import java.util.List;
 
 @Mixin(ServerPlayerEntity.class)
 public class ServerPlayerDeathMixin {
+    @Unique
+    private static int deathchest$dieCalls = 0;
+
+    @Unique
+    public static int getDeathChestDieCalls() {
+        return deathchest$dieCalls;
+    }
+
     @Inject(method = "die", at = @At("HEAD"))
     private void deathchest$onDie(DamageSource damageSource, CallbackInfo ci) {
+        deathchest$dieCalls++;
         ServerPlayerEntity self = (ServerPlayerEntity) (Object) this;
-        ServerWorld world = (ServerWorld) self.getEntityWorld();
+        ServerWorld world = (ServerWorld) self.getWorld();
 
         PlayerInventory inv = self.getInventory();
         List<ItemStack> items = new ArrayList<>();
@@ -58,17 +66,21 @@ public class ServerPlayerDeathMixin {
         BlockPos p2 = p1.offset(facing.rotateYClockwise());
         boolean doubleChest = world.getBlockState(p2).isReplaceable();
 
-        net.minecraft.block.BlockState chestStateL = Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, facing).with(ChestBlock.CHEST_TYPE, ChestType.LEFT);
-        net.minecraft.block.BlockState chestStateR = Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, facing).with(ChestBlock.CHEST_TYPE, ChestType.RIGHT);
-        world.setBlockState(p1, chestStateL, 3);
         if (doubleChest) {
+            net.minecraft.block.BlockState chestStateL = Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, facing).with(ChestBlock.CHEST_TYPE, ChestType.LEFT);
+            net.minecraft.block.BlockState chestStateR = Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, facing).with(ChestBlock.CHEST_TYPE, ChestType.RIGHT);
+            world.setBlockState(p1, chestStateL, 3);
             world.setBlockState(p2, chestStateR, 3);
+        } else {
+            net.minecraft.block.BlockState chestState = Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, facing).with(ChestBlock.CHEST_TYPE, ChestType.SINGLE);
+            world.setBlockState(p1, chestState, 3);
         }
 
-        Inventory container;
+        Inventory container = null;
         if (doubleChest) {
             container = ChestBlock.getInventory((ChestBlock) Blocks.CHEST, world.getBlockState(p1), world, p1, true);
-        } else {
+        }
+        if (container == null) {
             BlockEntity be = world.getBlockEntity(p1);
             container = (be instanceof ChestBlockEntity cbe) ? cbe : null;
         }
@@ -92,7 +104,5 @@ public class ServerPlayerDeathMixin {
             container.setStack(slot, it);
             slot++;
         }
-
-
     }
 }

@@ -14,12 +14,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { variant: 1.20.1-fabric, mc: '1.20.1', java: '21', fabric_api: '0.92.12+1.20.1' }
-          - { variant: 1.21.1-fabric, mc: '1.21.1', java: '21', fabric_api: '0.116.18+1.21.1' }
-          - { variant: 1.21.4-fabric, mc: '1.21.4', java: '21', fabric_api: '0.119.4+1.21.4' }
-          - { variant: 1.21.8-fabric, mc: '1.21.8', java: '21', fabric_api: '0.136.1+1.21.8' }
-          - { variant: 1.21.11-fabric, mc: '1.21.11', java: '21', fabric_api: '0.141.6+1.21.11' }
-          - { variant: 26.3-fabric, mc: '26.3', java: '25', fabric_api: '0.165.0+26.3' }
+          - { variant: 1.20.1-fabric, mc: '1.20.1', java: '21', fabric_api: '0.92.12+1.20.1', mrt: 'fabric', case: 'double' }
+          - { variant: 1.20.1-fabric, mc: '1.20.1', java: '21', fabric_api: '0.92.12+1.20.1', mrt: 'fabric', case: 'overflow' }
+          - { variant: 1.21.1-fabric, mc: '1.21.1', java: '21', fabric_api: '0.116.18+1.21.1', mrt: 'fabric', case: 'double' }
+          - { variant: 1.21.1-fabric, mc: '1.21.1', java: '21', fabric_api: '0.116.18+1.21.1', mrt: 'fabric', case: 'overflow' }
+          - { variant: 1.21.4-fabric, mc: '1.21.4', java: '21', fabric_api: '0.119.4+1.21.4', mrt: 'fabric', case: 'double' }
+          - { variant: 1.21.4-fabric, mc: '1.21.4', java: '21', fabric_api: '0.119.4+1.21.4', mrt: 'fabric', case: 'overflow' }
+          - { variant: 1.21.8-fabric, mc: '1.21.8', java: '21', fabric_api: '0.136.1+1.21.8', mrt: 'fabric', case: 'double' }
+          - { variant: 1.21.8-fabric, mc: '1.21.8', java: '21', fabric_api: '0.136.1+1.21.8', mrt: 'fabric', case: 'overflow' }
+          - { variant: 1.21.11-fabric, mc: '1.21.11', java: '21', fabric_api: '0.141.6+1.21.11', mrt: 'fabric', case: 'double' }
+          - { variant: 1.21.11-fabric, mc: '1.21.11', java: '21', fabric_api: '0.141.6+1.21.11', mrt: 'fabric', case: 'overflow' }
+          - { variant: 26.3-fabric, mc: '26.3', java: '25', fabric_api: '0.165.0+26.3', mrt: 'fabric', case: 'double' }
+          - { variant: 26.3-fabric, mc: '26.3', java: '25', fabric_api: '0.165.0+26.3', mrt: 'fabric', case: 'overflow' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -36,7 +42,9 @@ jobs:
         run: |
           mkdir -p run/mods
           cp ${{ matrix.variant }}/build/libs/deathchest-${{ matrix.variant }}-1.0.0.jar run/mods/
-      - name: Launch Minecraft ${{ matrix.mc }} (Fabric)
+      - name: Remove stale test result
+        run: rm -f deathchest-result.txt dc.log
+      - name: Launch Minecraft ${{ matrix.mc }} (Fabric, ${{ matrix.case }})
         id: launch
         continue-on-error: true
         uses: headlesshq/mc-runtime-test@5.0.0
@@ -45,14 +53,30 @@ jobs:
           modloader: 'fabric'
           java: ${{ matrix.java }}
           fabric-api: ${{ matrix.fabric_api }}
-          mc-runtime-test: 'latest'
+          mc-runtime-test: ${{ matrix.mrt }}
           xvfb: 'true'
           cache-mc: 'false'
-          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false -Djava.awt.headless=true"'
-      - name: Assert init line
+          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false -Djava.awt.headless=true -Ddeathchest.selftest=true -Ddeathchest.selftest.case=${{ matrix.case }} -Ddeathchest.result=${{ github.workspace }}/deathchest-result.txt"'
+      - name: Assert in-game behavior marker
+        shell: bash
         run: |
-          set -e
-          LOG="run/logs/latest.log"
-          if [ ! -f "$LOG" ]; then LOG=$(ls run/logs/*.log 2>/dev/null | head -1 || true); fi
-          if [ -z "$LOG" ] || [ ! -f "$LOG" ]; then echo "FAIL: no log"; exit 1; fi
-          grep -q "Death Chest initialized" "$LOG" && echo "PASS: init line found"
+          set -euo pipefail
+          LOG=$(find . -name latest.log -print 2>/dev/null | head -1 || true)
+          RESULT="${{ github.workspace }}/deathchest-result.txt"
+          if [ -n "$LOG" ]; then cat "$LOG" >> dc.log; fi
+          if [ -f "$RESULT" ]; then cat "$RESULT" >> dc.log; fi
+          echo "=== behavior marker ==="
+          grep 'DEATHCHEST_TEST_RESULT:' dc.log || true
+          test -s "$RESULT"
+          grep -Eq '^DEATHCHEST_TEST_RESULT: PASS variant=${{ matrix.variant }} case=${{ matrix.case }}([[:space:]]|$)' "$RESULT"
+          echo "PASS: in-game behavior marker found for ${{ matrix.variant }} case=${{ matrix.case }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dc-runtime-${{ matrix.variant }}-${{ matrix.case }}
+          path: |
+            deathchest-result.txt
+            dc.log
+            run/logs/
+            **/latest.log
+          if-no-files-found: warn
